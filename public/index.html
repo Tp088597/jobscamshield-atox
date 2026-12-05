@@ -135,6 +135,7 @@
   .verdictrow .btn { flex: 1; height: 52px; font-size: 16px; }
   .reveal { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
   .reveal h3 { font-size: 17px; }
+  .team { text-align: center; margin-top: -12px; } .team button { border: 0; background: none; color: var(--muted); font: 12px Inter, sans-serif; opacity: .6; cursor: pointer; }
   footer { color: var(--muted); font-size: 13px; text-align: center; }
   @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -179,9 +180,11 @@
   <div id="quizView" class="quiz card" hidden></div>
   <div id="out" aria-live="polite"></div>
   <footer id="foot"></footer>
+  <div class="team"><button id="unlock" type="button"></button></div>
 </main>
 
 <script src="rules.js"></script>
+<script src="demo.js"></script>
 <script>
 const T = {
   en: { title: 'Job-Scam Shield', intro: 'Check a job or internship offer before you reply.',
@@ -277,10 +280,10 @@ const T = {
     scamEx: '兼職工作！點讚分享影片，每天賺RM300。無需經驗。請加我們HR的Telegram @xyz',
     okEx: '軟體工程實習生，Acme Sdn Bhd，吉隆坡。為期3個月，每月津貼RM1,200。請透過公司官網的職業頁面申請。要求：Python，最後一年學生。' },
 };
-Object.assign(T.en, { sub: 'Paste the message or a WhatsApp screenshot. You get a clear verdict, the exact phrases that look wrong, and what to do next.', ansH: 'Three possible answers', looksH: 'What it looks for', nextH: 'What to do next', verdictL: 'VERDICT' });
-Object.assign(T.bm, { sub: 'Tampal mesej atau tangkapan skrin WhatsApp. Anda akan dapat keputusan yang jelas, frasa yang mencurigakan, dan langkah seterusnya.', ansH: 'Tiga jawapan yang mungkin', looksH: 'Apa yang disemak', nextH: 'Apa perlu dibuat seterusnya', verdictL: 'KEPUTUSAN' });
-Object.assign(T.zh, { sub: '粘贴信息或 WhatsApp 截图。你会得到清晰的结论、有问题的字句，以及下一步该怎么做。', ansH: '三种可能的结果', looksH: '检查内容', nextH: '接下来怎么做', verdictL: '结论' });
-Object.assign(T.zht, { sub: '貼上資訊或 WhatsApp 截圖。你會得到清晰的結論、有問題的字句，以及下一步該怎麼做。', ansH: '三種可能的結果', looksH: '檢查內容', nextH: '接下來怎麼做', verdictL: '結論' });
+Object.assign(T.en, { sub: 'Paste the message or a WhatsApp screenshot. You get a clear verdict, the exact phrases that look wrong, and what to do next.', ansH: 'Three possible answers', looksH: 'What it looks for', nextH: 'What to do next', verdictL: 'VERDICT', team: 'Team access', demo: 'Demo mode: keyword rules only. The AI check is switched on for our live presentation. Use the example buttons to see saved Claude results.', saved: 'Saved result from Claude Sonnet 5.5 (run on 5 Dec 2026). Live AI checks are on for our team only.' });
+Object.assign(T.bm, { sub: 'Tampal mesej atau tangkapan skrin WhatsApp. Anda akan dapat keputusan yang jelas, frasa yang mencurigakan, dan langkah seterusnya.', ansH: 'Tiga jawapan yang mungkin', looksH: 'Apa yang disemak', nextH: 'Apa perlu dibuat seterusnya', verdictL: 'KEPUTUSAN', team: 'Akses pasukan', demo: 'Mod demo: hanya peraturan kata kunci. Semakan AI dihidupkan untuk pembentangan langsung kami. Guna butang contoh untuk melihat keputusan Claude yang disimpan.', saved: 'Keputusan disimpan daripada Claude Sonnet 5.5 (dijalankan pada 5 Dis 2026). Semakan AI langsung hanya untuk pasukan kami.' });
+Object.assign(T.zh, { sub: '粘贴信息或 WhatsApp 截图。你会得到清晰的结论、有问题的字句，以及下一步该怎么做。', ansH: '三种可能的结果', looksH: '检查内容', nextH: '接下来怎么做', verdictL: '结论', team: '团队入口', demo: '演示模式：仅使用关键词规则。AI 检查只在我们现场演示时开启。点击示例按钮可查看已保存的 Claude 结果。', saved: '这是 Claude Sonnet 5.5 保存的结果（2026年12月5日运行）。实时 AI 检查仅限团队使用。' });
+Object.assign(T.zht, { sub: '貼上資訊或 WhatsApp 截圖。你會得到清晰的結論、有問題的字句，以及下一步該怎麼做。', ansH: '三種可能的結果', looksH: '檢查內容', nextH: '接下來怎麼做', verdictL: '結論', team: '團隊入口', demo: '示範模式：僅使用關鍵字規則。AI 檢查只在我們現場示範時開啟。點擊範例按鈕可查看已儲存的 Claude 結果。', saved: '這是 Claude Sonnet 5.5 儲存的結果（2026年12月5日執行）。即時 AI 檢查僅限團隊使用。' });
 const TAG = { en: { red: 'Red flag', yellow: 'Caution' }, bm: { red: 'Tanda merah', yellow: 'Berhati-hati' },
   zh: { red: '红色警示', yellow: '注意' }, zht: { red: '紅色警示', yellow: '注意' } };
 const QUIZ = [
@@ -304,6 +307,14 @@ let L = 'en', img = null /* data URL */, last = null /* last check context */, q
 function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length; }
 
+// ---- public demo mode: the server rejects AI calls without the team passcode, so the example buttons show saved real Claude results ----
+function savedDemo(b) {
+  const d = window.DEMO && window.DEMO[b.lang]; if (!d) return null;
+  const which = b.text === T[b.lang].scamEx ? 'scam' : b.text === T[b.lang].okEx ? 'ok' : null;
+  const hit = which && d[which] && d[which][b.mode === 'kit' ? 'kit' : 'check'];
+  return hit ? { ...hit, saved: true } : null;
+}
+
 // ---- API (cached per session so repeat demos cost nothing) ----
 async function api(body) {
   const key = 'c:' + hash(JSON.stringify([body.mode, body.lang, body.text, body.image && body.image.data]));
@@ -311,7 +322,7 @@ async function api(body) {
   for (let tries = 0; tries < 2; tries++) {
     const pass = sessionStorage.getItem('pass');
     const r = await fetch('/api/check', { method: 'POST', headers: { 'content-type': 'application/json', ...(pass ? { 'x-passcode': pass } : {}) }, body: JSON.stringify(body) });
-    if (r.status === 401 && tries === 0) { const p = prompt(T[L].passcode); if (!p) throw new Error('401'); sessionStorage.setItem('pass', p); continue; }
+    if (r.status === 401) { sessionStorage.removeItem('pass'); const s = savedDemo(body); if (s) return s; const e = new Error('401'); e.status = 401; throw e; }
     if (!r.ok) { const e = new Error(String(r.status)); e.status = r.status; throw e; }
     const data = await r.json();
     try { sessionStorage.setItem(key, JSON.stringify(data)); } catch {}
@@ -355,6 +366,7 @@ function renderResult(c) { // c = { text, image, rules, ai, note }
 
   const wrap = el('div', '', 'result ' + verdict);
   if (c.note) wrap.append(el('div', c.note, 'note'));
+  if (c.ai && c.ai.saved) wrap.append(el('div', t.saved, 'note'));
   const v = el('section', '', 'vcard'); v.setAttribute('aria-label', t.verdictL);
   const tx = el('div', '', 'vtxt'); tx.append(el('div', t.verdictL, 'vlab'), el('h2', t[verdict]), el('p', (c.ai && c.ai.summary) || t[verdict + 'Sub']));
   const rk = el('div', '', 'vrisk'), row = el('div', '', 'row'), meter = el('div', '', 'meter'), fill = el('i');
@@ -431,7 +443,7 @@ async function run() {
   try {
     ctx.ai = await api({ mode: 'check', text, image: imageB64, lang: L, hints: rules ? rules.flags.map(f => f.id) : [] });
   } catch (e) {
-    ctx.note = e.status === 413 ? t.tooLong : e.status === 429 ? t.busy : (img && !text ? t.offlineImg : t.offline);
+    ctx.note = e.status === 401 ? t.demo : e.status === 413 ? t.tooLong : e.status === 429 ? t.busy : (img && !text ? t.offlineImg : t.offline);
     if (!rules) { $('out').replaceChildren(el('div', ctx.note, 'note')); $('go').disabled = false; $('go').textContent = t.go; return; }
   }
   $('go').disabled = false; $('go').textContent = t.go;
@@ -470,7 +482,7 @@ function labels() {
   const t = T[L];
   document.documentElement.lang = { en: 'en', bm: 'ms', zh: 'zh-Hans', zht: 'zh-Hant' }[L]; document.title = t.title;
   for (const k of ['intro', 'sub', 'lbl', 'ex1', 'ex2', 'priv', 'foot', 'up', 'rmImg', 'ansH', 'looksH']) $(k).textContent = t[k];
-  $('a1').textContent = t.scam; $('a2').textContent = t.suspicious; $('a3').textContent = t.ok;
+  $('unlock').textContent = t.team; $('a1').textContent = t.scam; $('a2').textContent = t.suspicious; $('a3').textContent = t.ok;
   $('looks').replaceChildren(...RULES.map(r => el('span', r[L][0])));
   $('thumbNote').textContent = t.both;
   $('go').textContent = t.go; $('tabCheck').textContent = t.tabCheck; $('tabQuiz').textContent = t.tabQuiz;
@@ -483,6 +495,7 @@ function tab(which) {
 }
 
 $('theme').onclick = () => { const d = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = d; sessionStorage.setItem('theme', d); };
+$('unlock').onclick = () => { const p = prompt(T[L].passcode); if (p) { sessionStorage.setItem('pass', p); if (last) run(); } };
 $('go').onclick = run;
 $('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); });
 $('msg').addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); setImage(f); } });
