@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job-Scam Shield</title>
+<style>
+  :root {
+    --bg: #f3f5fa; --card: #fff; --ink: #14213d; --muted: #5b6577; --line: #e2e6ef;
+    --brand: #1d4ed8; --brand2: #0ea5e9;
+    --red: #c1121f; --red-bg: #fdecee; --amber: #a15c00; --amber-bg: #fff6e0; --yellow: #e6b400;
+    --green: #157a3c; --green-bg: #e8f6ee; --mark-red: #c1121f2e; --mark-yel: #f2c20055;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1424; --card: #151f35; --ink: #e8edf7; --muted: #9ba7bf; --line: #26324d;
+      --brand: #3b82f6; --brand2: #22d3ee;
+      --red: #ff6b6b; --red-bg: #3a1a22; --amber: #fbbf24; --amber-bg: #372a12; --yellow: #f5cc2e;
+      --green: #4ade80; --green-bg: #13301f; --mark-red: #ff6b6b40; --mark-yel: #f5cc2e40;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft YaHei", "PingFang SC", sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 1rem 2rem; }
+  header { background: linear-gradient(135deg, var(--brand), var(--brand2)); color: #fff; padding: 1.4rem 0 3.6rem; }
+  .top { display: flex; align-items: center; gap: .9rem; flex-wrap: wrap; }
+  .logo { width: 48px; height: 48px; flex: none; filter: drop-shadow(0 2px 6px #0003); }
+  .top h1 { margin: 0; font-size: 1.55rem; line-height: 1.2; }
+  .top p { margin: .15rem 0 0; opacity: .92; font-size: .95rem; }
+  .langs { margin-left: auto; display: flex; background: #ffffff26; border-radius: 999px; padding: 3px; }
+  .langs button { border: 0; background: none; color: #fff; font: inherit; font-size: .85rem; font-weight: 600;
+    padding: .3rem .75rem; border-radius: 999px; cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: #fff; color: var(--brand); }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1.2rem;
+    box-shadow: 0 6px 24px #14213d14; }
+  .main { margin-top: -2.6rem; }
+  .tabs { display: flex; gap: .4rem; margin-bottom: .9rem; }
+  .tabs button { flex: 1; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 600;
+    padding: .5rem; border-radius: 10px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+  label { font-weight: 600; display: block; margin-bottom: .45rem; }
+  textarea { width: 100%; min-height: 8rem; resize: vertical; font: inherit; color: var(--ink); background: var(--bg);
+    border: 1.5px solid var(--line); border-radius: 12px; padding: .8rem; }
+  textarea:focus, button:focus-visible, a:focus-visible { outline: 3px solid var(--brand2); outline-offset: 2px; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .8rem; }
+  .chip { border: 1.5px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: .88rem;
+    padding: .38rem .8rem; border-radius: 999px; cursor: pointer; }
+  .chip:hover { border-color: var(--brand); }
+  .primary { margin-left: auto; border: 0; background: var(--brand); color: #fff; font: inherit; font-weight: 700;
+    padding: .65rem 1.6rem; border-radius: 12px; cursor: pointer; }
+  .primary:hover { filter: brightness(1.08); }
+  .primary[disabled] { opacity: .6; cursor: wait; }
+  .hint { color: var(--muted); font-size: .8rem; margin-top: .5rem; }
+  .thumb { display: none; align-items: center; gap: .6rem; margin-top: .7rem; }
+  .thumb img { max-height: 64px; border-radius: 8px; border: 1px solid var(--line); }
+
+  .result { margin-top: 1rem; overflow: hidden; padding: 0; animation: pop .25s ease-out; }
+  .banner { display: flex; gap: .9rem; align-items: center; padding: 1.1rem 1.2rem; }
+  .banner svg { width: 46px; height: 46px; flex: none; }
+  .banner h2 { margin: 0; font-size: 1.35rem; }
+  .banner p { margin: .1rem 0 0; color: var(--ink); }
+  .scam .banner { background: var(--red-bg); color: var(--red); }
+  .suspicious .banner { background: var(--amber-bg); color: var(--amber); }
+  .ok .banner { background: var(--green-bg); color: var(--green); }
+  .body { padding: .3rem 1.2rem 1.2rem; }
+  .body h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 1.2rem 0 .5rem; }
+  .note { background: var(--amber-bg); color: var(--amber); border-radius: 8px; padding: .4rem .7rem; font-size: .85rem; margin-top: 1rem; }
+  .src-ai { color: var(--muted); font-size: .8rem; margin-top: .8rem; }
+
+  .meter-row { display: flex; align-items: center; gap: .8rem; margin-top: 1rem; font-size: .85rem; color: var(--muted); }
+  .meter { position: relative; flex: 1; height: 10px; border-radius: 999px; background: linear-gradient(90deg, #22c55e, #facc15 45%, #ef4444); }
+  .meter i { position: absolute; top: 50%; width: 20px; height: 20px; border-radius: 50%; background: var(--card);
+    border: 4px solid var(--ink); transform: translate(-50%, -50%); transition: left .4s ease; }
+
+  .msg { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: .8rem; white-space: pre-wrap; word-break: break-word; margin: 0; }
+  .msg img { max-width: 100%; max-height: 260px; border-radius: 8px; display: block; }
+  mark { color: inherit; border-radius: 4px; padding: 0 .15rem; }
+  mark.red { background: var(--mark-red); box-shadow: inset 0 -2px var(--red); }
+  mark.yellow { background: var(--mark-yel); box-shadow: inset 0 -2px var(--yellow); }
+
+  .flags { display: grid; gap: .6rem; }
+  .flag { border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: 10px; padding: .7rem .85rem; }
+  .flag.red { border-left-color: var(--red); }
+  .flag.yellow { border-left-color: var(--yellow); }
+  .flag strong { display: block; }
+  .flag .why { color: var(--muted); font-size: .92rem; }
+  .flag .meta { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .35rem; font-size: .8rem; }
+  .flag q { background: var(--bg); border-radius: 6px; padding: .05rem .4rem; }
+  .flag a { color: var(--brand); }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; padding: .05rem .5rem; border-radius: 999px; margin-bottom: .2rem; text-transform: uppercase; letter-spacing: .04em; }
+  .red .tag { background: var(--red); color: #fff; }
+  .yellow .tag { background: var(--yellow); color: #2b2100; }
+
+  ol.steps, ol.qs { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: .45rem; }
+  ol.steps li, ol.qs li { counter-increment: s; display: flex; gap: .6rem; align-items: flex-start; }
+  ol.steps li::before, ol.qs li::before { content: counter(s); flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--brand); color: #fff; font-size: .8rem; font-weight: 700; display: grid; place-items: center; margin-top: .05rem; }
+  .btnrow { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; border: 0; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+    padding: .55rem 1.1rem; border-radius: 12px; color: #fff; background: var(--brand); }
+  .btn.red { background: var(--red); }
+  .btn.green { background: #1a9d4a; }
+  .btn.ghost { background: var(--bg); color: var(--ink); border: 1.5px solid var(--line); }
+  .btn svg { width: 18px; height: 18px; }
+  .copybox { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: .8rem; white-space: pre-wrap; word-break: break-word; font-size: .92rem; }
+
+  .quiz .q { font-size: 1.05rem; margin: .5rem 0 1rem; }
+  .progress { color: var(--muted); font-size: .85rem; }
+  .verdictrow { display: flex; gap: .6rem; }
+  .verdictrow .btn { flex: 1; justify-content: center; }
+  .reveal { margin-top: 1rem; }
+  footer { color: var(--muted); font-size: .82rem; text-align: center; margin-top: 1.4rem; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+  @media (max-width: 520px) { .langs { margin-left: 0; } .primary { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M24 3 7 9v13c0 11 7.3 20 17 23 9.7-3 17-12 17-23V9z" fill="#fff"/>
+      <path d="M24 8 12 12.3V22c0 8 5 14.8 12 17.4 7-2.6 12-9.4 12-17.4v-9.7z" fill="#1d4ed8"/>
+      <circle cx="22.5" cy="21.5" r="5.5" fill="none" stroke="#fff" stroke-width="2.6"/>
+      <path d="m26.6 25.6 4.6 4.6" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/>
+    </svg>
+    <div><h1 id="title"></h1><p id="intro"></p></div>
+    <div class="langs" role="group" aria-label="Language">
+      <button data-l="en">EN</button><button data-l="bm">BM</button><button data-l="zh">简</button><button data-l="zht">繁</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="panel main">
+    <div class="tabs" role="group">
+      <button id="tabCheck" aria-pressed="true"></button><button id="tabQuiz" aria-pressed="false"></button>
+    </div>
+    <div id="checkView">
+      <label for="msg" id="lbl"></label>
+      <textarea id="msg"></textarea>
+      <div class="thumb" id="thumb"><img id="thumbImg" alt=""><button class="chip" id="rmImg"></button><span class="hint" id="thumbNote"></span></div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="actions">
+        <button class="chip" id="up"></button>
+        <button class="chip" id="ex1"></button><button class="chip" id="ex2"></button>
+        <button class="primary" id="go"></button>
+      </div>
+      <div class="hint" id="priv"></div>
+    </div>
+    <div id="quizView" class="quiz" hidden></div>
+  </section>
+  <div id="out" aria-live="polite"></div>
+  <footer id="foot"></footer>
+</main>
+
+<script src="rules.js"></script>
+<script>
+const T = {
+  en: { title: 'Job-Scam Shield', intro: 'Check a job or internship offer before you reply.',
+    priv: 'Your message is analysed by Claude and not stored. Crop out other people\'s names and numbers from screenshots.',
+    lbl: 'Paste the message, or upload a screenshot', go: 'Check', checking: 'Checking…', ex1: 'Try a scam example', ex2: 'Try a real posting',
+    up: 'Upload screenshot', rmImg: 'Remove',
+    tabCheck: 'Check a message', tabQuiz: 'Spot the scam',
+    scam: 'Likely scam', suspicious: 'Suspicious', ok: 'No red flags found',
+    scamSub: 'Strong warning signs. Do not pay, and do not share any personal details.',
+    suspiciousSub: 'Some warning signs. Verify the company before you reply.',
+    okSub: 'None of our checks matched. That does not mean it is safe.',
+    risk: 'Risk', hl: 'Your message', flagsH: 'Why', stepsH: 'What to do', call: 'Call 997 (NSRC)',
+    src: 'Source', unsourced: 'Common pattern (source to be added)',
+    steps: ['Do not pay anything or share IC, bank or OTP details.', 'Check the company on its official website and phone number yourself.', 'Check the phone number or bank account on PDRM Semak Mule.', 'If you already paid or shared details, call 997 (National Scam Response Centre).'],
+    offline: 'Claude could not be reached, so this is the basic keyword check only.', offlineImg: 'Could not read the screenshot right now. Please paste the text instead.',
+    tooLong: 'That message is too long. Please paste only the offer (up to 2000 characters).', busy: 'Too many checks right now. Please try again in a few minutes.',
+    byAI: 'Checked by Claude, plus keyword rules.', passcode: 'Enter the demo passcode',
+    both: 'The text and the screenshot are checked together as one message. If they are different messages, remove one.', verifyH: 'Verify the sender', verify: ['Don\'t trust the number or link in the message. Find the company\'s official website and phone number yourself, then call back through that.', 'Check that the email address uses the company\'s own domain.', 'Ask for the company\'s SSM registration number and check it yourself.'],
+    kit: 'Fight back kit', kitWait: 'Preparing…', kitQ: 'Ask the recruiter these', kitReport: 'Report draft (police / NSRC 997)', kitShare: 'Warn your friends',
+    copy: 'Copy', copied: 'Copied', wa: 'Share on WhatsApp', kitErr: 'Could not prepare the kit right now.',
+    quizIntro: 'Scam or real? Guess first, then see why. (Messages are in English.)', qScam: 'Scam', qReal: 'Real', right: 'Correct!', wrong: 'Not quite.',
+    wasScam: 'This one is a scam.', wasReal: 'This one is genuine.', next: 'Next', again: 'Play again', score: 'Your score', of: 'of', q: 'Question',
+    foot: 'Prototype for the ATOX × TAMAPUSC hackathon. Not a guarantee either way.',
+    scamEx: 'Part-time job! Like and share videos, earn RM300 per day. No experience needed. Contact our HR on Telegram @xyz',
+    okEx: 'Software Engineering Intern at Acme Sdn Bhd, KL. 3 months, RM1,200 monthly allowance. Apply via our careers page. Python, final-year student.' },
+  bm: { title: 'Perisai Penipuan Kerja', intro: 'Semak tawaran kerja atau latihan industri sebelum membalas.',
+    priv: 'Mesej anda dianalisis oleh Claude dan tidak disimpan. Potong nama dan nombor orang lain daripada tangkapan skrin.',
+    lbl: 'Tampal mesej, atau muat naik tangkapan skrin', go: 'Semak', checking: 'Menyemak…', ex1: 'Cuba contoh penipuan', ex2: 'Cuba iklan sebenar',
+    up: 'Muat naik tangkapan skrin', rmImg: 'Buang',
+    tabCheck: 'Semak mesej', tabQuiz: 'Kenali penipuan',
+    scam: 'Kemungkinan penipuan', suspicious: 'Mencurigakan', ok: 'Tiada tanda amaran dijumpai',
+    scamSub: 'Tanda amaran yang kuat. Jangan bayar dan jangan kongsi maklumat peribadi.',
+    suspiciousSub: 'Ada tanda amaran. Sahkan syarikat sebelum membalas.',
+    okSub: 'Tiada semakan kami yang sepadan. Ini tidak bermakna ia selamat.',
+    risk: 'Risiko', hl: 'Mesej anda', flagsH: 'Sebab', stepsH: 'Apa perlu dibuat', call: 'Hubungi 997 (NSRC)',
+    src: 'Sumber', unsourced: 'Corak biasa (sumber akan ditambah)',
+    steps: ['Jangan bayar apa-apa atau kongsi IC, akaun bank atau OTP.', 'Semak syarikat di laman web dan nombor telefon rasmi anda sendiri.', 'Semak nombor telefon atau akaun bank di Semak Mule PDRM.', 'Jika sudah bayar atau kongsi maklumat, hubungi 997 (Pusat Respons Scam Kebangsaan).'],
+    offline: 'Claude tidak dapat dihubungi, jadi ini hanya semakan kata kunci asas.', offlineImg: 'Tangkapan skrin tidak dapat dibaca sekarang. Sila tampal teksnya.',
+    tooLong: 'Mesej terlalu panjang. Sila tampal tawaran sahaja (sehingga 2000 aksara).', busy: 'Terlalu banyak semakan sekarang. Cuba lagi sebentar lagi.',
+    byAI: 'Disemak oleh Claude, serta peraturan kata kunci.', passcode: 'Masukkan kod laluan demo',
+    both: 'Teks dan tangkapan skrin disemak bersama sebagai satu mesej. Jika ia mesej berbeza, buang satu.', verifyH: 'Sahkan penghantar', verify: ['Jangan percaya nombor atau pautan dalam mesej. Cari laman web dan nombor telefon rasmi syarikat sendiri, kemudian hubungi balik melalui nombor itu.', 'Semak alamat e-mel menggunakan domain syarikat sendiri.', 'Minta nombor pendaftaran SSM syarikat dan semak sendiri.'],
+    kit: 'Kit lawan balik', kitWait: 'Menyediakan…', kitQ: 'Tanya perekrut soalan ini', kitReport: 'Draf laporan (polis / NSRC 997)', kitShare: 'Amaran untuk rakan',
+    copy: 'Salin', copied: 'Disalin', wa: 'Kongsi di WhatsApp', kitErr: 'Kit tidak dapat disediakan sekarang.',
+    quizIntro: 'Penipuan atau sebenar? Teka dahulu, kemudian lihat sebabnya. (Mesej dalam bahasa Inggeris.)', qScam: 'Penipuan', qReal: 'Sebenar', right: 'Betul!', wrong: 'Kurang tepat.',
+    wasScam: 'Yang ini penipuan.', wasReal: 'Yang ini sebenar.', next: 'Seterusnya', again: 'Main semula', score: 'Skor anda', of: 'daripada', q: 'Soalan',
+    foot: 'Prototaip untuk hackathon ATOX × TAMAPUSC. Bukan jaminan.',
+    scamEx: 'Kerja separuh masa! Like dan share video, dapat RM300 sehari. Tiada pengalaman diperlukan. Hubungi HR kami di Telegram @xyz',
+    okEx: 'Pelatih Kejuruteraan Perisian di Acme Sdn Bhd, KL. 3 bulan, elaun RM1,200 sebulan. Mohon melalui laman kerjaya kami. Python, pelajar tahun akhir.' },
+  zh: { title: '求职诈骗防护', intro: '回复之前，先检查工作或实习邀请。',
+    priv: '你的信息由 Claude 分析，不会被储存。请从截图中裁掉他人的姓名和号码。',
+    lbl: '粘贴信息，或上传截图', go: '检查', checking: '检查中…', ex1: '试试诈骗示例', ex2: '试试真实招聘',
+    up: '上传截图', rmImg: '移除',
+    tabCheck: '检查信息', tabQuiz: '识别诈骗',
+    scam: '很可能是诈骗', suspicious: '可疑', ok: '未发现危险信号',
+    scamSub: '有明显的危险信号。不要付款，也不要提供任何个人资料。',
+    suspiciousSub: '有一些危险信号。回复前请先核实这家公司。',
+    okSub: '没有匹配到任何检查项。这不代表它是安全的。',
+    risk: '风险', hl: '你的信息', flagsH: '原因', stepsH: '应该怎么做', call: '拨打 997（NSRC）',
+    src: '来源', unsourced: '常见手法（来源待补充）',
+    steps: ['不要付任何钱，也不要提供身份证、银行户口或验证码（OTP）。', '自行通过公司官网和官方电话核实这家公司。', '在 PDRM Semak Mule 查询对方的电话号码或银行户口。', '如果已经付款或提供了资料，请拨打 997（国家诈骗应对中心）。'],
+    offline: '无法连接 Claude，目前只是基本的关键词检查。', offlineImg: '暂时无法读取截图，请改为粘贴文字。',
+    tooLong: '信息太长。请只粘贴招聘内容（最多 2000 字）。', busy: '目前检查次数过多，请几分钟后再试。',
+    byAI: '由 Claude 并结合关键词规则检查。', passcode: '请输入演示密码',
+    both: '文字和截图会一起当作同一条信息检查。如果是不同的信息，请移除其中一个。', verifyH: '核实发送者', verify: ['不要相信信息里的号码或链接。自行找到公司官网和官方电话，再通过它回电。', '检查电邮地址是否使用公司自己的域名。', '向对方索取公司的 SSM 注册号码，并自行核实。'],
+    kit: '反击工具包', kitWait: '准备中…', kitQ: '向招聘方提出这些问题', kitReport: '报案草稿（警方 / NSRC 997）', kitShare: '提醒朋友',
+    copy: '复制', copied: '已复制', wa: '分享到 WhatsApp', kitErr: '暂时无法准备工具包。',
+    quizIntro: '是诈骗还是真的？先猜，再看原因。（信息为英文。）', qScam: '诈骗', qReal: '真实', right: '答对了！', wrong: '不太对。',
+    wasScam: '这条是诈骗。', wasReal: '这条是真实的。', next: '下一题', again: '再玩一次', score: '你的得分', of: '/', q: '第',
+    foot: 'ATOX × TAMAPUSC 黑客松原型。结果不构成任何保证。',
+    scamEx: '兼职工作！点赞分享视频，每天赚RM300。无需经验。请加我们HR的Telegram @xyz',
+    okEx: '软件工程实习生，Acme Sdn Bhd，吉隆坡。为期3个月，每月津贴RM1,200。请通过公司官网的职业页面申请。要求：Python，最后一年学生。' },
+  zht: { title: '求職詐騙防護', intro: '回覆之前，先檢查工作或實習邀請。',
+    priv: '你的資訊由 Claude 分析，不會被儲存。請從截圖中裁掉他人的姓名和號碼。',
+    lbl: '貼上資訊，或上傳截圖', go: '檢查', checking: '檢查中…', ex1: '試試詐騙範例', ex2: '試試真實招聘',
+    up: '上傳截圖', rmImg: '移除',
+    tabCheck: '檢查資訊', tabQuiz: '識別詐騙',
+    scam: '很可能是詐騙', suspicious: '可疑', ok: '未發現危險訊號',
+    scamSub: '有明顯的危險訊號。不要付款，也不要提供任何個人資料。',
+    suspiciousSub: '有一些危險訊號。回覆前請先核實這家公司。',
+    okSub: '沒有符合任何檢查項目。這不代表它是安全的。',
+    risk: '風險', hl: '你的資訊', flagsH: '原因', stepsH: '應該怎麼做', call: '撥打 997（NSRC）',
+    src: '來源', unsourced: '常見手法（來源待補充）',
+    steps: ['不要付任何錢，也不要提供身份證、銀行戶口或驗證碼（OTP）。', '自行透過公司官網和官方電話核實這家公司。', '在 PDRM Semak Mule 查詢對方的電話號碼或銀行戶口。', '如果已經付款或提供了資料，請撥打 997（國家詐騙應對中心）。'],
+    offline: '無法連接 Claude，目前只是基本的關鍵字檢查。', offlineImg: '暫時無法讀取截圖，請改為貼上文字。',
+    tooLong: '資訊太長。請只貼上招聘內容（最多 2000 字）。', busy: '目前檢查次數過多，請幾分鐘後再試。',
+    byAI: '由 Claude 並結合關鍵字規則檢查。', passcode: '請輸入示範密碼',
+    both: '文字和截圖會一起當作同一則資訊檢查。如果是不同的資訊，請移除其中一個。', verifyH: '核實發送者', verify: ['不要相信資訊裡的號碼或連結。自行找到公司官網和官方電話，再透過它回電。', '檢查電郵地址是否使用公司自己的網域。', '向對方索取公司的 SSM 註冊號碼，並自行核實。'],
+    kit: '反擊工具包', kitWait: '準備中…', kitQ: '向招聘方提出這些問題', kitReport: '報案草稿（警方 / NSRC 997）', kitShare: '提醒朋友',
+    copy: '複製', copied: '已複製', wa: '分享到 WhatsApp', kitErr: '暫時無法準備工具包。',
+    quizIntro: '是詐騙還是真的？先猜，再看原因。（資訊為英文。）', qScam: '詐騙', qReal: '真實', right: '答對了！', wrong: '不太對。',
+    wasScam: '這則是詐騙。', wasReal: '這則是真實的。', next: '下一題', again: '再玩一次', score: '你的得分', of: '/', q: '第',
+    foot: 'ATOX × TAMAPUSC 黑客松原型。結果不構成任何保證。',
+    scamEx: '兼職工作！點讚分享影片，每天賺RM300。無需經驗。請加我們HR的Telegram @xyz',
+    okEx: '軟體工程實習生，Acme Sdn Bhd，吉隆坡。為期3個月，每月津貼RM1,200。請透過公司官網的職業頁面申請。要求：Python，最後一年學生。' },
+};
+const TAG = { en: { red: 'Red flag', yellow: 'Caution' }, bm: { red: 'Tanda merah', yellow: 'Berhati-hati' },
+  zh: { red: '红色警示', yellow: '注意' }, zht: { red: '紅色警示', yellow: '注意' } };
+const QUIZ = [
+  ['scam', 'Part-time job! Like and share videos, earn RM300 per day. No experience needed. Contact our HR on Telegram @xyz'],
+  ['real', 'Software Engineering Intern at Acme Sdn Bhd, KL. 3 months, RM1,200 monthly allowance. Apply via our careers page. Python, final-year student.'],
+  ['scam', 'Congrats, you got the internship! Pay RM50 registration fee to secure your slot.'],
+  ['real', 'Dear Daniel, thank you for attending the interview. We are pleased to offer you the Finance Intern position at Sentosa Holdings Berhad, starting 4 January 2027 for 6 months, allowance RM1,200 per month. Please review the attached offer letter and reply by 15 December. Regards, Talent Acquisition Team.'],
+  ['scam', 'Easy work: receive payments through your own bank account and keep 10% commission.'],
+  ['real', 'URGENT: Final-year students needed for a paid research assistant role. Limited slots, apply now at our university careers portal. Allowance RM1,500/month.'],
+];
+// static icon markup only, never user text
+const ICON = {
+  scam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z" fill="currentColor"/><path d="M12 7v6M12 16.6v.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  suspicious: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 23 21.5H1z" fill="currentColor" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/><path d="M12 9.5v5M12 17.8v.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="currentColor"/><path d="m8.5 12 2.5 2.5 4.5-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.5 15.5 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" fill="currentColor"/></svg>',
+};
+const $ = id => document.getElementById(id);
+let L = 'en', img = null /* data URL */, last = null /* last check context */, quiz = { i: 0, score: 0 };
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + s.length; }
+
+// ---- API (cached per session so repeat demos cost nothing) ----
+async function api(body) {
+  const key = 'c:' + hash(JSON.stringify([body.mode, body.lang, body.text, body.image && body.image.data]));
+  const hit = sessionStorage.getItem(key); if (hit) return JSON.parse(hit);
+  for (let tries = 0; tries < 2; tries++) {
+    const pass = sessionStorage.getItem('pass');
+    const r = await fetch('/api/check', { method: 'POST', headers: { 'content-type': 'application/json', ...(pass ? { 'x-passcode': pass } : {}) }, body: JSON.stringify(body) });
+    if (r.status === 401 && tries === 0) { const p = prompt(T[L].passcode); if (!p) throw new Error('401'); sessionStorage.setItem('pass', p); continue; }
+    if (!r.ok) { const e = new Error(String(r.status)); e.status = r.status; throw e; }
+    const data = await r.json();
+    try { sessionStorage.setItem(key, JSON.stringify(data)); } catch {}
+    return data;
+  }
+}
+
+async function shrink(file) { // max 1024px JPEG keeps image tokens (and cost) small
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, 1024 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+async function setImage(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  img = await shrink(file); $('thumbImg').src = img; $('thumb').style.display = 'flex';
+}
+function clearImage() { img = null; $('thumb').style.display = 'none'; $('file').value = ''; }
+
+// ---- rendering ----
+function highlighted(text, reasons) {
+  const spans = reasons.map(f => ({ s: f.match ? text.toLowerCase().indexOf(f.match.toLowerCase()) : -1, len: (f.match || '').length, level: f.level }))
+    .filter(x => x.s >= 0 && x.len).sort((a, b) => a.s - b.s);
+  const p = el('p', '', 'msg'); let at = 0;
+  for (const x of spans) {
+    if (x.s < at) continue; // ponytail: overlapping matches keep the first one
+    p.append(text.slice(at, x.s), el('mark', text.slice(x.s, x.s + x.len), x.level)); at = x.s + x.len;
+  }
+  p.append(text.slice(at)); return p;
+}
+
+function renderResult(c) { // c = { text, image, rules, ai, note }
+  const t = T[L], out = $('out'); out.replaceChildren();
+  let verdict = c.ai ? c.ai.verdict : c.rules.verdict;
+  if (c.ai && c.rules && c.rules.verdict === 'scam' && c.ai.verdict === 'ok') verdict = 'suspicious'; // strong keyword hits are never waved through
+  const reasons = (c.ai ? c.ai.reasons.map(r => ({ level: r.level, title: r.title, why: r.why, match: r.quote, src: null }))
+    : (c.rules ? c.rules.flags.map(f => ({ level: f.level, title: f[L][0], why: f[L][1], match: f.match, src: f.src })) : []))
+    .sort((a, b) => (a.level === 'red' ? 0 : 1) - (b.level === 'red' ? 0 : 1));
+  const score = c.ai ? { scam: 9, suspicious: 5, ok: 1 }[verdict] : Math.min(c.rules.score, 10);
+
+  const card = el('section', '', 'panel result ' + verdict);
+  const banner = el('div', '', 'banner'); banner.insertAdjacentHTML('afterbegin', ICON[verdict]);
+  const head = el('div'); head.append(el('h2', t[verdict]), el('p', (c.ai && c.ai.summary) || t[verdict + 'Sub'])); banner.append(head); card.append(banner);
+
+  const body = el('div', '', 'body');
+  if (c.note) body.append(el('div', c.note, 'note'));
+  const row = el('div', '', 'meter-row'), meter = el('div', '', 'meter'), knob = el('i');
+  meter.setAttribute('role', 'img'); meter.setAttribute('aria-label', `${t.risk}: ${score}/10`);
+  knob.style.left = Math.max(score * 10, 2) + '%'; meter.append(knob); row.append(el('span', t.risk), meter); body.append(row);
+
+  body.append(el('h3', t.hl));
+  if (c.image) { const w = el('div', '', 'msg'), im = el('img'); im.src = c.image; im.alt = ''; w.append(im); body.append(w); }
+  if (c.text) body.append(highlighted(c.text, reasons));
+
+  if (reasons.length) {
+    body.append(el('h3', t.flagsH)); const list = el('div', '', 'flags');
+    for (const f of reasons) {
+      const d = el('div', '', 'flag ' + f.level), meta = el('div', '', 'meta');
+      if (f.match) meta.append(el('q', f.match));
+      if (f.src) { const a = el('a', t.src); a.href = f.src; a.target = '_blank'; a.rel = 'noopener'; meta.append(a); }
+      d.append(el('span', TAG[L][f.level], 'tag'), el('strong', f.title), el('span', f.why, 'why'), meta); list.append(d);
+    }
+    body.append(list);
+  }
+  if (c.ai) body.append(el('p', t.byAI, 'src-ai'));
+
+  body.append(el('h3', t.stepsH));
+  const ol = el('ol', '', 'steps'); t.steps.forEach(s => ol.append(el('li', s))); body.append(ol);
+  body.append(el('h3', t.verifyH)); // shown for every verdict: "was that really the recruiter?"
+  const vl = el('ol', '', 'steps'); t.verify.forEach(s => vl.append(el('li', s))); body.append(vl);
+  if (verdict !== 'ok') {
+    const rowb = el('div', '', 'btnrow');
+    const call = el('a', '', 'btn red'); call.href = 'tel:997'; call.insertAdjacentHTML('afterbegin', ICON.phone); call.append(t.call); rowb.append(call);
+    if (c.ai) { const k = el('button', t.kit, 'btn'); k.onclick = () => fightBack(c, k); rowb.append(k); }
+    body.append(rowb, el('div', '', 'reveal'));
+    body.lastChild.id = 'kitOut';
+  }
+  card.append(body); out.append(card);
+}
+
+function copyBtn(getText) {
+  const b = el('button', T[L].copy, 'btn ghost');
+  b.onclick = async () => { try { await navigator.clipboard.writeText(getText()); b.textContent = T[L].copied; setTimeout(() => b.textContent = T[L].copy, 1500); } catch {} };
+  return b;
+}
+async function fightBack(c, btn) {
+  const t = T[L], out = $('kitOut'); btn.disabled = true; btn.textContent = t.kitWait;
+  try {
+    const k = await api({ mode: 'kit', text: c.text, image: c.imageB64, lang: L });
+    out.replaceChildren();
+    out.append(el('h3', t.kitQ)); const ol = el('ol', '', 'qs'); k.questions.forEach(q => ol.append(el('li', q))); out.append(ol);
+    out.append(el('h3', t.kitReport)); const rep = el('div', k.report, 'copybox'); out.append(rep, copyBtn(() => k.report));
+    out.append(el('h3', t.kitShare)); const sh = el('div', k.share, 'copybox'); out.append(sh);
+    const wa = el('a', t.wa, 'btn green'); wa.href = 'https://wa.me/?text=' + encodeURIComponent(k.share); wa.target = '_blank'; wa.rel = 'noopener';
+    const row = el('div', '', 'btnrow'); row.append(wa, copyBtn(() => k.share)); out.append(row);
+    btn.remove();
+  } catch { out.replaceChildren(el('div', t.kitErr, 'note')); btn.disabled = false; btn.textContent = t.kit; }
+}
+
+// ---- check flow ----
+async function run() {
+  const t = T[L], text = $('msg').value.trim();
+  if (!text && !img) return;
+  const rules = text ? analyze(text) : null;
+  const imageB64 = img ? { media_type: 'image/jpeg', data: img.split(',')[1] } : null;
+  const ctx = { text, image: img, imageB64, rules, ai: null, note: '' };
+  $('go').disabled = true; $('go').textContent = t.checking;
+  try {
+    ctx.ai = await api({ mode: 'check', text, image: imageB64, lang: L, hints: rules ? rules.flags.map(f => f.id) : [] });
+  } catch (e) {
+    ctx.note = e.status === 413 ? t.tooLong : e.status === 429 ? t.busy : (img && !text ? t.offlineImg : t.offline);
+    if (!rules) { $('out').replaceChildren(el('div', ctx.note, 'note')); $('go').disabled = false; $('go').textContent = t.go; return; }
+  }
+  $('go').disabled = false; $('go').textContent = t.go;
+  last = ctx; renderResult(ctx);
+}
+
+// ---- quiz (free: explanations come from the keyword rules, in the chosen language) ----
+function renderQuiz() {
+  const t = T[L], v = $('quizView'); v.replaceChildren();
+  if (quiz.i >= QUIZ.length) {
+    v.append(el('h2', `${t.score}: ${quiz.score} ${t.of} ${QUIZ.length}`));
+    const again = el('button', t.again, 'btn'); again.onclick = () => { quiz = { i: 0, score: 0 }; renderQuiz(); }; v.append(again); return;
+  }
+  const [truth, text] = QUIZ[quiz.i];
+  v.append(el('p', t.quizIntro, 'hint'), el('div', `${t.q} ${quiz.i + 1} / ${QUIZ.length}`, 'progress'), el('p', text, 'q msg'));
+  const row = el('div', '', 'verdictrow'), reveal = el('div', '', 'reveal');
+  for (const g of ['scam', 'real']) {
+    const b = el('button', g === 'scam' ? t.qScam : t.qReal, 'btn ' + (g === 'scam' ? 'red' : 'green'));
+    b.onclick = () => {
+      row.querySelectorAll('button').forEach(x => x.disabled = true);
+      const ok = g === truth; if (ok) quiz.score++;
+      reveal.append(el('h3', (ok ? t.right : t.wrong) + ' ' + (truth === 'scam' ? t.wasScam : t.wasReal)));
+      const r = analyze(text);
+      if (r.flags.length) { const list = el('div', '', 'flags'); for (const f of r.flags) { const d = el('div', '', 'flag ' + f.level); d.append(el('span', TAG[L][f.level], 'tag'), el('strong', f[L][0]), el('span', f[L][1], 'why')); list.append(d); } reveal.append(list); }
+      else reveal.append(el('p', t.okSub, 'why'));
+      const n = el('button', t.next, 'btn'); n.style.marginTop = '.9rem'; n.onclick = () => { quiz.i++; renderQuiz(); }; reveal.append(n);
+    };
+    row.append(b);
+  }
+  v.append(row, reveal);
+}
+
+// ---- chrome ----
+function labels() {
+  const t = T[L];
+  document.documentElement.lang = { en: 'en', bm: 'ms', zh: 'zh-Hans', zht: 'zh-Hant' }[L]; document.title = t.title;
+  for (const k of ['title', 'intro', 'lbl', 'ex1', 'ex2', 'priv', 'foot', 'up', 'rmImg']) $(k).textContent = t[k];
+  $('thumbNote').textContent = t.both;
+  $('go').textContent = t.go; $('tabCheck').textContent = t.tabCheck; $('tabQuiz').textContent = t.tabQuiz;
+  document.querySelectorAll('.langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === L));
+}
+function tab(which) {
+  $('checkView').hidden = which !== 'check'; $('quizView').hidden = which !== 'quiz';
+  $('tabCheck').setAttribute('aria-pressed', which === 'check'); $('tabQuiz').setAttribute('aria-pressed', which === 'quiz');
+  $('out').hidden = which !== 'check'; if (which === 'quiz') renderQuiz();
+}
+
+$('go').onclick = run;
+$('msg').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) run(); });
+$('msg').addEventListener('paste', e => { const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/')); if (f) { e.preventDefault(); setImage(f); } });
+$('up').onclick = () => $('file').click();
+$('file').onchange = e => setImage(e.target.files[0]);
+$('rmImg').onclick = clearImage;
+$('ex1').onclick = () => { clearImage(); $('msg').value = T[L].scamEx; run(); };
+$('ex2').onclick = () => { clearImage(); $('msg').value = T[L].okEx; run(); };
+$('tabCheck').onclick = () => tab('check'); $('tabQuiz').onclick = () => tab('quiz');
+document.querySelectorAll('.langs button').forEach(b => b.onclick = () => {
+  L = b.dataset.l; labels();
+  if (!$('quizView').hidden) renderQuiz(); else if (last) run(); // re-check in the new language (cached if seen before)
+});
+labels();
+</script>
+</body>
+</html>
