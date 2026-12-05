@@ -5,3 +5,5 @@ test.mjs
 dev.js
 .env
 .env.*
+*.local.*
+README.md
